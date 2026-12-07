@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1796573476|6441419';
+const CACHE_VERSION = '1796616761|9713089';
 /** @type {string} */
 const CACHE_PREFIX = 'CarDemo-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
