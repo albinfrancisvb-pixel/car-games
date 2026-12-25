@@ -1,221 +1,123 @@
 <!DOCTYPE html>
 <html lang="en">
-	<head>
-		<meta charset="utf-8">
-		<meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0">
-		<title>CarDemo</title>
-		<style>
-html, body, #canvas {
-	margin: 0;
-	padding: 0;
-	border: 0;
-}
-
-body {
-	color: white;
-	background-color: black;
-	overflow: hidden;
-	touch-action: none;
-}
-
-#canvas {
-	display: block;
-}
-
-#canvas:focus {
-	outline: none;
-}
-
-#status, #status-splash, #status-progress {
-	position: absolute;
-	left: 0;
-	right: 0;
-}
-
-#status, #status-splash {
-	top: 0;
-	bottom: 0;
-}
-
-#status {
-	background-color: #242424;
-	display: flex;
-	flex-direction: column;
-	justify-content: center;
-	align-items: center;
-	visibility: hidden;
-}
-
-#status-splash {
-	max-height: 100%;
-	max-width: 100%;
-	margin: auto;
-}
-
-#status-splash.show-image--false {
-	display: none;
-}
-
-#status-splash.fullsize--true {
-	height: 100%;
-	width: 100%;
-	object-fit: contain;
-}
-
-#status-splash.use-filter--false {
-	image-rendering: pixelated;
-}
-
-#status-progress, #status-notice {
-	display: none;
-}
-
-#status-progress {
-	bottom: 10%;
-	width: 50%;
-	margin: 0 auto;
-}
-
-#status-notice {
-	background-color: #5b3943;
-	border-radius: 0.5rem;
-	border: 1px solid #9b3943;
-	color: #e0e0e0;
-	font-family: 'Noto Sans', 'Droid Sans', Arial, sans-serif;
-	line-height: 1.3;
-	margin: 0 2rem;
-	overflow: hidden;
-	padding: 1rem;
-	text-align: center;
-	z-index: 1;
-}
-		</style>
-		<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Car Games</title>
+<style>
+html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #121217; touch-action: none; overscroll-behavior: none; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+body { position: fixed; inset: 0; color: #fff; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+#canvas { display: block; margin: 0; border: 0; outline: none; touch-action: none; }
+#status { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 22px; background: #121217; }
+#status h1 { margin: 0; font-size: clamp(34px, 8vw, 76px); font-weight: 800; letter-spacing: .02em; color: #ff8c26; }
+#bar { width: min(420px, 60vw); height: 12px; border-radius: 6px; background: #2b2b33; overflow: hidden; }
+#fill { width: 100%; height: 100%; background: #35c759; transform-origin: left; transform: scaleX(0); transition: transform .2s; }
+#note { min-height: 1.4em; max-width: 80vw; text-align: center; color: #c9c9d2; font-size: 16px; }
+</style>
+<link id="-gd-engine-icon" rel="icon" type="image/png" href="index.icon.png" />
 <link rel="apple-touch-icon" href="index.apple-touch-icon.png"/>
 <link rel="manifest" href="index.manifest.json">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Car Games">
-	</head>
-	<body>
-		<canvas id="canvas">
-			Your browser does not support the canvas tag.
-		</canvas>
-
-		<noscript>
-			Your browser does not support JavaScript.
-		</noscript>
-
-		<div id="status">
-			<img id="status-splash" class="show-image--true fullsize--true use-filter--true" src="index.png" alt="">
-			<progress id="status-progress"></progress>
-			<div id="status-notice"></div>
-		</div>
-
-		<script src="index.js"></script>
-		<script>
-const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":16963284,"index.wasm":39514754},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"};
-const GODOT_THREADS_ENABLED = false;
-const engine = new Engine(GODOT_CONFIG);
-
-(function () {
-	const statusOverlay = document.getElementById('status');
-	const statusProgress = document.getElementById('status-progress');
-	const statusNotice = document.getElementById('status-notice');
-
-	let initializing = true;
-	let statusMode = '';
-
-	function setStatusMode(mode) {
-		if (statusMode === mode || !initializing) {
-			return;
-		}
-		if (mode === 'hidden') {
-			statusOverlay.remove();
-			initializing = false;
-			return;
-		}
-		statusOverlay.style.visibility = 'visible';
-		statusProgress.style.display = mode === 'progress' ? 'block' : 'none';
-		statusNotice.style.display = mode === 'notice' ? 'block' : 'none';
-		statusMode = mode;
+</head>
+<body>
+<canvas id="canvas" tabindex="0"></canvas>
+<div id="status"><h1>CAR GAMES</h1><div id="bar"><div id="fill"></div></div><div id="note">Loading...</div></div>
+<script>
+// Bridge between the game (Scripts/Portal.gd) and the page. Works with or without the Poki SDK.
+window.GameBridge = (function () {
+	const sdk = window.PokiSDK;                 // missing on other sites, or when blocked
+	let ready = Promise.resolve(false);
+	if (sdk) {
+		ready = Promise.race([
+			Promise.resolve().then(() => sdk.init()).then(() => true, () => true),
+			new Promise((r) => setTimeout(() => r(false), 8000)),
+		]);
 	}
-
-	function setStatusNotice(text) {
-		while (statusNotice.lastChild) {
-			statusNotice.removeChild(statusNotice.lastChild);
-		}
-		const lines = text.split('\n');
-		lines.forEach((line) => {
-			statusNotice.appendChild(document.createTextNode(line));
-			statusNotice.appendChild(document.createElement('br'));
+	let chain = ready;                          // keeps the SDK events in order
+	const call = (name) => {
+		chain = chain.then((ok) => {
+			if (ok) { try { sdk[name](); } catch (e) { console.warn(name, e); } }
+			return ok;
 		});
-	}
-
-	function displayFailureNotice(err) {
-		console.error(err);
-		if (err instanceof Error) {
-			setStatusNotice(err.message);
-		} else if (typeof err === 'string') {
-			setStatusNotice(err);
-		} else {
-			setStatusNotice('An unknown error occurred.');
-		}
-		setStatusMode('notice');
-		initializing = false;
-	}
-
-	const missing = Engine.getMissingFeatures({
-		threads: GODOT_THREADS_ENABLED,
-	});
-
-	if (missing.length !== 0) {
-		if (GODOT_CONFIG['serviceWorker'] && GODOT_CONFIG['ensureCrossOriginIsolationHeaders'] && 'serviceWorker' in navigator) {
-			let serviceWorkerRegistrationPromise;
-			try {
-				serviceWorkerRegistrationPromise = navigator.serviceWorker.getRegistration();
-			} catch (err) {
-				serviceWorkerRegistrationPromise = Promise.reject(new Error('Service worker registration failed.'));
-			}
-			// There's a chance that installing the service worker would fix the issue
-			Promise.race([
-				serviceWorkerRegistrationPromise.then((registration) => {
-					if (registration != null) {
-						return Promise.reject(new Error('Service worker already exists.'));
-					}
-					return registration;
-				}).then(() => engine.installServiceWorker()),
-				// For some reason, `getRegistration()` can stall
-				new Promise((resolve) => {
-					setTimeout(() => resolve(), 2000);
-				}),
-			]).then(() => {
-				// Reload if there was no error.
-				window.location.reload();
-			}).catch((err) => {
-				console.error('Error while registering service worker:', err);
+	};
+	return {
+		loadingFinished: () => call('gameLoadingFinished'),
+		gameplayStart: () => call('gameplayStart'),
+		gameplayStop: () => call('gameplayStop'),
+		commercialBreak: (done) => {
+			chain = chain.then((ok) => {
+				if (!ok) { return ok; }
+				return Promise.resolve().then(() => sdk.commercialBreak()).then(() => ok, () => ok);
 			});
-		} else {
-			// Display the message as usual
-			const missingMsg = 'Error\nThe following features required to run Godot projects on the Web are missing:\n';
-			displayFailureNotice(missingMsg + missing.join('\n'));
-		}
-	} else {
-		setStatusMode('progress');
-		engine.startGame({
-			'onProgress': function (current, total) {
-				if (current > 0 && total > 0) {
-					statusProgress.value = current;
-					statusProgress.max = total;
-				} else {
-					statusProgress.removeAttribute('value');
-					statusProgress.removeAttribute('max');
-				}
-			},
-		}).then(() => {
-			setStatusMode('hidden');
-		}, displayFailureNotice);
-	}
+			chain.then(() => { done(); document.getElementById('canvas').focus(); });
+		},
+		onClose: (cb) => window.addEventListener('pagehide', () => cb()),
+		onVisible: (cb) => {
+			document.addEventListener('visibilitychange', () => cb(!document.hidden));
+		},
+	};
 }());
-		</script>
-	</body>
+
+// Don't let the game's keys, wheel or fingers scroll the page around it.
+window.addEventListener('keydown', (e) => {
+	if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space', 'PageUp', 'PageDown', 'Home', 'End'].includes(e.code)) { e.preventDefault(); }
+});
+window.addEventListener('wheel', (e) => e.preventDefault(), { passive: false });
+window.addEventListener('contextmenu', (e) => e.preventDefault());
+for (const t of ['gesturestart', 'dblclick']) { document.addEventListener(t, (e) => e.preventDefault()); }
+document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+
+// Keep the phone's screen on: holding a button on the glass is not enough on every phone, and a
+// locked screen drops you out of an online match.
+(function () {
+	if (!('wakeLock' in navigator)) { return; }
+	let lock = null;
+	const ask = () => {
+		if (lock || document.hidden) { return; }
+		lock = 'asking';
+		navigator.wakeLock.request('screen').then((l) => {
+			lock = l;
+			l.addEventListener('release', () => { lock = null; });
+		}, () => { lock = null; });
+	};
+	document.addEventListener('pointerup', ask);
+	document.addEventListener('visibilitychange', ask);
+}());
+</script>
+<script src="index.js"></script>
+<script>
+(function () {
+	const status = document.getElementById('status');
+	const note = document.getElementById('note');
+	const fill = document.getElementById('fill');
+	const fail = (err) => {
+		console.error(err);
+		document.getElementById('bar').style.display = 'none';
+		note.textContent = 'The game could not start. Please reload the page or try another browser.';
+	};
+	// If the phone takes the graphics away (low memory), the picture freezes for good: start over.
+	document.getElementById('canvas').addEventListener('webglcontextlost', (e) => {
+		e.preventDefault();
+		document.body.appendChild(status);
+		document.getElementById('bar').style.display = 'none';
+		note.textContent = 'The phone ran out of graphics memory. Tap to restart the game.';
+		status.addEventListener('click', () => location.reload());
+	});
+	const missing = Engine.getMissingFeatures({ threads: false });
+	if (missing.length) {
+		fail(missing.join('\n'));
+		return;
+	}
+	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1866416,"index.wasm":28495084},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
+		onProgress: (now, total) => {
+			if (total > 0) {
+				fill.style.transform = 'scaleX(' + Math.min(now / total, 1) + ')';
+				if (now >= total) { note.textContent = 'Building the world...'; }
+			}
+		},
+	}).then(() => status.remove(), fail);
+}());
+</script>
+</body>
 </html>
 
