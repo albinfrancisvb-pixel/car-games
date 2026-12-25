@@ -5,18 +5,21 @@ Hills map or a City map with jumps and rooftop runs.
 
 **Play:** https://albinfrancisvb-pixel.github.io/car-games/
 
-Works in a desktop browser (keyboard) and on phones (touch buttons, hold the phone sideways). On
+Works in a desktop browser (keyboard) and on phones (touch stick, hold the phone sideways). On
 iPhone, open the link in Safari and tap Share -> Add to Home Screen to get an app icon.
 
 ## Controls
 
 | | Keyboard | Phone |
 |---|---|---|
-| Drive | W A S D or arrow keys | arrows, GAS, BRAKE |
+| Drive and steer | W A S D or arrow keys | left thumb: slide up, left or right |
+| Brake / reverse | S or down arrow | slide down, or BRAKE |
 | Drift | Space | DRIFT |
 | Nitrous | Shift | N2O |
 | Reset the car | H | round arrow |
 | Pause | Esc | II |
+
+On a phone you can switch back to arrow buttons in the pause menu (DRIVE WITH).
 
 ## The games
 
@@ -28,8 +31,8 @@ iPhone, open the link in Safari and tap Share -> Add to Home Screen to get an ap
 ## How it works
 
 **When the page opens**, the browser downloads the engine (`index.wasm`) and the game (`index.pck`),
-then the game builds the map from maths: hills from noise, or a grid of streets and buildings.
-The map is kept, so a restart is almost instant.
+then the game builds the map: hills from a height map worked out in advance, or a grid of streets
+and buildings. The land near you comes first and the far hills follow. The map is kept, so a restart is almost instant.
 
 **Playing alone**, everything runs on your device. Three AI cars pick targets, steer around trees
 and walls, and chase or run away depending on the game.

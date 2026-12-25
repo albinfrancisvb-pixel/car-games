@@ -51,6 +51,39 @@ window.GameBridge = (function () {
 			});
 			chain.then(() => { done(); document.getElementById('canvas').focus(); });
 		},
+		inviteCode: () => {
+			let code = null;
+			try { code = sdk && sdk.getURLParam ? sdk.getURLParam('room') : null; } catch (e) { /* not on Poki */ }
+			code = code || new URLSearchParams(location.search).get('room') || '';
+			return /^[1-9]\d{4}$/.test(code) ? code : '';
+		},
+		shareInvite: async (code, done) => {
+			const phone = /Android|iPhone|iPad|iPod|Mobile/.test(navigator.userAgent);
+			const own = location.origin + location.pathname + '?room=' + code;
+			let url = own;
+			if (sdk && sdk.shareableURL) {
+				try { url = await sdk.shareableURL({ room: code }); } catch (e) { console.warn(e); }
+			}
+			if (phone && navigator.share) {
+				try {
+					await navigator.share({ title: 'Car Games', text: 'Join my room in Car Games! Code: ' + code, url });
+					done('shared');
+					return;
+				} catch (e) {
+					if (e && e.name === 'AbortError') { return; }        // closed the share menu
+				}
+			}
+			try { await navigator.clipboard.writeText(url); done('copied'); return; } catch (e) { /* not allowed here */ }
+			const t = document.createElement('textarea');
+			t.value = url;
+			document.body.appendChild(t);
+			t.select();
+			let ok = false;
+			try { ok = document.execCommand('copy'); } catch (e) { /* no */ }
+			t.remove();
+			document.getElementById('canvas').focus();
+			done(ok ? 'copied' : 'failed');
+		},
 		onClose: (cb) => window.addEventListener('pagehide', () => cb()),
 		onVisible: (cb) => {
 			document.addEventListener('visibilitychange', () => cb(!document.hidden));
@@ -153,7 +186,7 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 		fail(missing.join('\n'));
 		return;
 	}
-	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":1869408,"index.wasm":28495084},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
+	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2217188,"index.wasm":22535697},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
 		onProgress: (now, total) => {
 			if (total > 0) {
 				fill.style.transform = 'scaleX(' + Math.min(now / total, 1) + ')';
