@@ -1,4 +1,4 @@
-CAR GAMES - third-party licences
+WRECKMATES - third-party licences
 
 === Car Demo (starting point of this game) ===
 

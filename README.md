@@ -1,4 +1,4 @@
-# Car Games
+# Wreckmates
 
 Open-world car games made with Godot 4: Tag, Capture the Flag, Rampage and Team Rampage, on a
 Hills map or a City map with jumps and rooftop runs.
@@ -28,6 +28,9 @@ On a phone you can switch back to arrow buttons in the pause menu (DRIVE WITH).
 - **Tag** - touch a car to pass on IT. Whoever is IT when a round ends is out.
 - **Capture the Flag** - hold the flag longest. Touch the holder to steal it.
 
+**Vehicles:** VEHICLES: RANDOM gives every car its own vehicle. VEHICLES: SAME puts everyone in the same
+kind, so it is a fair fight. For a room with friends, choose it when you create the room.
+
 ## How it works
 
 **When the page opens**, the browser downloads the engine (`index.wasm`) and the game (`index.pck`),
@@ -36,6 +39,9 @@ and buildings. The land near you comes first and the far hills follow. The map i
 
 **Playing alone**, everything runs on your device. Three AI cars pick targets, steer around trees
 and walls, and chase or run away depending on the game.
+
+**Playing with friends:** press FRIENDS, create a room and send your friends the 5-digit code (or the
+invite link). They press FRIENDS and type the code.
 
 **Playing online:**
 

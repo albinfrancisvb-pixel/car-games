@@ -4,9 +4,9 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798202129|3266018';
+const CACHE_VERSION = '1798203495|3183385';
 /** @type {string} */
-const CACHE_PREFIX = 'Car Games-sw-cache-';
+const CACHE_PREFIX = 'Wreckmates-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
 /** @type {string} */
 const OFFLINE_URL = 'index.offline.html';
