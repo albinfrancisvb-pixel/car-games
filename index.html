@@ -188,14 +188,27 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 		fail(missing.join('\n'));
 		return;
 	}
-	new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2218772,"index.wasm":22535697},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
+	// A saved copy of the game may be older than the one online: look first, then start. When there
+	// is a newer one, the service worker loads this page again (see tools/patch_web.py).
+	const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+	const newest = async () => {
+		if (!('serviceWorker' in navigator)) { return; }
+		const reg = await navigator.serviceWorker.getRegistration();
+		if (!reg || !reg.active) { return; }
+		await Promise.race([reg.update(), wait(3000)]);
+		if (reg.installing || reg.waiting) {
+			note.textContent = 'Getting the new version...';
+			await wait(10000);
+		}
+	};
+	newest().catch(() => {}).then(() => { note.textContent = 'Loading...'; return new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2219444,"index.wasm":22535697},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
 		onProgress: (now, total) => {
 			if (total > 0) {
 				fill.style.transform = 'scaleX(' + Math.min(now / total, 1) + ')';
 				if (now >= total) { note.textContent = 'Building the world...'; }
 			}
 		},
-	}).then(() => status.remove(), fail);
+	}); }).then(() => status.remove(), fail);
 }());
 </script>
 </body>

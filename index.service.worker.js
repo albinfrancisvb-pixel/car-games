@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798206598|3510463';
+const CACHE_VERSION = '1798210522|3131182';
 /** @type {string} */
 const CACHE_PREFIX = 'Wreckmates-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
@@ -21,7 +21,7 @@ const CACHEABLE_FILES = ["index.wasm","index.pck"];
 const FULL_CACHE = CACHED_FILES.concat(CACHEABLE_FILES);
 
 self.addEventListener('install', (event) => {
-	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES)));
+	event.waitUntil(caches.open(CACHE_NAME).then((cache) => cache.addAll(CACHED_FILES.map((f) => new Request(f, { cache: 'reload' })))));
 });
 
 self.addEventListener('activate', (event) => {
@@ -72,7 +72,7 @@ async function fetchAndCache(event, cache, isCacheable) {
 	let response = await event.preloadResponse;
 	if (response == null) {
 		// Or, go over network.
-		response = await self.fetch(event.request);
+		response = await self.fetch(event.request, { cache: 'no-cache' });
 	}
 
 	if (ENSURE_CROSSORIGIN_ISOLATION_HEADERS) {
@@ -164,3 +164,23 @@ self.addEventListener('message', (event) => {
 	});
 });
 
+
+// New version uploaded: use it now, not after every tab has been closed.
+const isOldCopy = (k) => (k.startsWith(CACHE_PREFIX) || k.startsWith('Car Games-sw-cache-')) && k !== CACHE_NAME;
+let updateStarted = 0;       // 0 = first visit, nothing to replace
+self.addEventListener('install', (event) => {
+	event.waitUntil(caches.keys().then((ks) => {
+		if (ks.some(isOldCopy)) { updateStarted = Date.now(); }
+		return self.skipWaiting();
+	}));
+});
+self.addEventListener('activate', (event) => {
+	event.waitUntil((async () => {
+		await Promise.all((await caches.keys()).filter(isOldCopy).map((k) => caches.delete(k)));
+		await self.clients.claim();
+		// The page was only just opened: load it again with the new files. Later: never interrupt a game.
+		if (updateStarted && Date.now() - updateStarted < 15000) {
+			for (const c of await self.clients.matchAll({ type: 'window' })) { c.navigate(c.url).catch(() => {}); }
+		}
+	})());
+});
