@@ -104,6 +104,57 @@ window.GameBridge = (function () {
 	}
 }());
 
+// Fewer pictures a second without waiting: draw at every 1st, 2nd, 3rd... refresh of the screen.
+// 60 on a 60 Hz screen = every one, on 90 Hz every one, on 120 Hz every 2nd.
+(function () {
+	const raf = window.requestAnimationFrame.bind(window);
+	let want = 0;                // 0 = no limit
+	let every = 1;
+	let count = 0;
+	let last = 0;
+	let gaps = [];
+	window.setGameFps = (n) => { want = n; gaps = []; };
+	const measure = (now) => {
+		const gap = now - last;
+		last = now;
+		if (!want || gap <= 1 || gap > 100) { return; }
+		gaps.push(gap);
+		if (gaps.length < 90) { return; }
+		// The quick ones show the screen's real rate, also while the game misses some.
+		const hz = 1000 / gaps.sort((a, b) => a - b)[18];
+		every = Math.max(1, Math.floor((hz + 4) / want));
+		gaps = [];
+	};
+	window.requestAnimationFrame = (cb) => {
+		const step = (now) => {
+			measure(now);
+			count += 1;
+			if (count < every) { raf(step); return; }
+			count = 0;
+			cb(now);
+		};
+		return raf(step);
+	};
+}());
+
+// Once per picture the engine asks the graphics card two things it already knows; each question
+// makes the processor wait for the card. Remember the answers instead.
+(function () {
+	const P = window.WebGL2RenderingContext && WebGL2RenderingContext.prototype;
+	if (!P) { return; }
+	const SCISSOR = 0x0C11, BOUND = 0x8CA6, READ_ONLY = 0x8CA8;
+	const enable = P.enable, disable = P.disable, bind = P.bindFramebuffer, get = P.getParameter, del = P.deleteFramebuffer;
+	P.enable = function (x) { if (x === SCISSOR) { this.isScissor = true; } enable.call(this, x); };
+	P.disable = function (x) { if (x === SCISSOR) { this.isScissor = false; } disable.call(this, x); };
+	P.bindFramebuffer = function (t, f) { if (t !== READ_ONLY) { this.boundFb = f || null; } bind.call(this, t, f); };
+	P.deleteFramebuffer = function (f) { if (f && this.boundFb === f) { this.boundFb = null; } del.call(this, f); };
+	P.getParameter = function (x) {
+		if (x === SCISSOR) { return this.isScissor === true; }
+		if (x === BOUND) { return this.boundFb || null; }
+		return get.call(this, x);
+	};
+}());
+
 // Sound: everything passes a limiter on its way out, so engine + crashes + explosions together
 // don't crackle. (The browser mixes the sound itself, so the game's own limiter isn't used.)
 (function () {
@@ -201,7 +252,7 @@ document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: fal
 			await wait(10000);
 		}
 	};
-	newest().catch(() => {}).then(() => { note.textContent = 'Loading...'; return new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2219444,"index.wasm":22535697},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
+	newest().catch(() => {}).then(() => { note.textContent = 'Loading...'; return new Engine({"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":false,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":2235032,"index.wasm":22535697},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4,"serviceWorker":"index.service.worker.js"}).startGame({
 		onProgress: (now, total) => {
 			if (total > 0) {
 				fill.style.transform = 'scaleX(' + Math.min(now / total, 1) + ')';

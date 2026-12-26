@@ -4,7 +4,7 @@
 // Incrementing CACHE_VERSION will kick off the install event and force
 // previously cached resources to be updated from the network.
 /** @type {string} */
-const CACHE_VERSION = '1798210522|3131182';
+const CACHE_VERSION = '1798261359|2652317';
 /** @type {string} */
 const CACHE_PREFIX = 'Wreckmates-sw-cache-';
 const CACHE_NAME = CACHE_PREFIX + CACHE_VERSION;
